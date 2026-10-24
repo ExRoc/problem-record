@@ -1,75 +1,145 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-class SccGraph {
+template <int MOD>
+class ModInt {
    public:
-    explicit SccGraph(int size)
-        : graph(size),
-          n(size),
-          dfn(size, 0),
-          low(size, 0),
-          on_stack(size, false),
-          timestamp(0) {}
-
-    void AddEdge(int from, int to) { graph[from].push_back(to); }
-
-    vector<vector<int>> Scc() {
-        fill(dfn.begin(), dfn.end(), 0);
-        fill(low.begin(), low.end(), 0);
-        fill(on_stack.begin(), on_stack.end(), false);
-        timestamp = 0;
-        comps.clear();
-        while (!stk.empty()) {
-            stk.pop();
+    constexpr ModInt(long long v = 0) : val_(v % MOD) {
+        if (val_ < 0) {
+            val_ += MOD;
         }
-
-        for (int i = 0; i < n; ++i) {
-            if (dfn[i] == 0) {
-                Dfs(i);
-            }
-        }
-        reverse(comps.begin(), comps.end());
-        return comps;
     }
 
-    vector<vector<int>> graph;
+    constexpr int value() const { return val_; }
+
+    static constexpr int mod() { return MOD; }
+
+    constexpr ModInt pow(long long n) const {
+        ModInt res = 1;
+        ModInt a = *this;
+        if (n < 0) {
+            a = a.inv();
+            n = -n;
+        }
+        while (n) {
+            if (n & 1) {
+                res *= a;
+            }
+            a *= a;
+            n >>= 1;
+        }
+        return res;
+    }
+
+    constexpr ModInt inv() const { return pow(MOD - 2); }
+
+    constexpr ModInt operator-() const { return ModInt(-val_); }
+
+    constexpr ModInt& operator+=(const ModInt& rhs) {
+        val_ += rhs.val_;
+        if (val_ >= MOD) {
+            val_ -= MOD;
+        }
+        return *this;
+    }
+
+    constexpr ModInt& operator-=(const ModInt& rhs) {
+        val_ -= rhs.val_;
+        if (val_ < 0) {
+            val_ += MOD;
+        }
+        return *this;
+    }
+
+    constexpr ModInt& operator*=(const ModInt& rhs) {
+        val_ = static_cast<long long>(val_) * rhs.val_ % MOD;
+        return *this;
+    }
+
+    constexpr ModInt& operator/=(const ModInt& rhs) {
+        return *this *= rhs.inv();
+    }
+
+    constexpr ModInt& operator++() { return *this += 1; }
+
+    constexpr ModInt operator++(int) {
+        ModInt old = *this;
+        ++(*this);
+        return old;
+    }
+
+    constexpr ModInt& operator--() { return *this -= 1; }
+
+    constexpr ModInt operator--(int) {
+        ModInt old = *this;
+        --(*this);
+        return old;
+    }
+
+    friend constexpr ModInt operator+(ModInt a, const ModInt& b) {
+        return a += b;
+    }
+
+    friend constexpr ModInt operator-(ModInt a, const ModInt& b) {
+        return a -= b;
+    }
+
+    friend constexpr ModInt operator*(ModInt a, const ModInt& b) {
+        return a *= b;
+    }
+
+    friend constexpr ModInt operator/(ModInt a, const ModInt& b) {
+        return a /= b;
+    }
+
+    friend constexpr bool operator==(const ModInt& a, const ModInt& b) {
+        return a.val_ == b.val_;
+    }
+
+    friend constexpr bool operator!=(const ModInt& a, const ModInt& b) {
+        return a.val_ != b.val_;
+    }
+
+    friend constexpr ModInt operator+(long long x, const ModInt& m) {
+        return ModInt(x) + m;
+    }
+
+    friend constexpr ModInt operator-(long long x, const ModInt& m) {
+        return ModInt(x) - m;
+    }
+
+    friend constexpr ModInt operator*(long long x, const ModInt& m) {
+        return ModInt(x) * m;
+    }
+
+    friend constexpr ModInt operator/(long long x, const ModInt& m) {
+        return ModInt(x) / m;
+    }
+
+    friend std::ostream& operator<<(std::ostream& os, const ModInt& m) {
+        return os << m.val_;
+    }
+
+    friend std::istream& operator>>(std::istream& is, ModInt& m) {
+        long long x;
+        is >> x;
+        m = ModInt(x);
+        return is;
+    }
 
    private:
-    int n;
-    vector<int> dfn;
-    vector<int> low;
-    vector<bool> on_stack;
-    stack<int> stk;
-    vector<vector<int>> comps;
-    int timestamp;
-
-    void Dfs(int u) {
-        dfn[u] = low[u] = ++timestamp;
-        stk.push(u);
-        on_stack[u] = true;
-
-        for (int v : graph[u]) {
-            if (dfn[v] == 0) {
-                Dfs(v);
-                low[u] = min(low[u], low[v]);
-            } else if (on_stack[v]) {
-                low[u] = min(low[u], dfn[v]);
-            }
-        }
-
-        if (dfn[u] == low[u]) {
-            vector<int> comp;
-            int w;
-            do {
-                w = stk.top();
-                stk.pop();
-                on_stack[w] = false;
-                comp.push_back(w);
-            } while (w != u);
-            comps.push_back(comp);
-        }
-    }
+    int val_;
 };
+
+typedef ModInt<1000000007> modint;
+
+modint C(int n, int m, const vector<modint>& fac,
+         const vector<modint>& invfac) {
+    if (n < m) {
+        return 0;
+    }
+    return fac[n] * invfac[m] * invfac[n - m];
+}
 
 int main() {
 #ifdef ExRoc
@@ -78,37 +148,22 @@ int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    int N, M;
-    cin >> N >> M;
-    SccGraph graph(N);
-    for (int i = 0; i < M; ++i) {
-        int A, B;
-        cin >> A >> B;
-        graph.AddEdge(A - 1, B - 1);
+    const int maxn = 1000000;
+    vector<modint> fac(maxn + 1), invfac(maxn + 1);
+    fac[0] = 1;
+    for (int i = 1; i <= maxn; ++i) {
+        fac[i] = fac[i - 1] * i;
     }
-    vector<vector<int>> comps = graph.Scc();
-    vector<set<int>> compSets(comps.size());
-    int degoutZeroCnt = 0;
-    for (int i = 0; i < (int)comps.size(); ++i) {
-        compSets[i].insert(comps[i].begin(), comps[i].end());
-        int degout = 0;
-        for (int j = 0; j < (int)comps[i].size(); ++j) {
-            int u = comps[i][j];
-            for (int k = 0; k < (int)graph.graph[u].size(); ++k) {
-                int v = graph.graph[u][k];
-                if (compSets[i].find(v) == compSets[i].end()) {
-                    ++degout;
-                }
-            }
-        }
-        if (degout == 0) {
-            ++degoutZeroCnt;
-        }
+    invfac[maxn] = fac[maxn].inv();
+    for (int i = maxn - 1; i >= 0; --i) {
+        invfac[i] = invfac[i + 1] * (i + 1);
     }
-    if (degoutZeroCnt == 1) {
-        cout << comps.back().size() << '\n';
-    } else {
-        cout << 0 << '\n';
+    int T;
+    cin >> T;
+    while (T--) {
+        int n, m;
+        cin >> n >> m;
+        cout << C(n - 2, m - 1, fac, invfac) << '\n';
     }
 
     return 0;

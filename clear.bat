@@ -1,4 +1,4 @@
-del SpecialJudge\*.txt
-del SpecialJudge\*.exe
-@REM del /Q .cph-ng\*
+del Compare\*.txt
+del Compare\*.exe
+del /Q .cph-ng\*
 del *.exe
