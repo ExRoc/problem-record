@@ -9,8 +9,6 @@ class LCA {
         while ((1LL << max_log_) <= node_count_) {
             ++max_log_;
         }
-        depth_.assign(n, 0);
-        ancestors_.assign(n * max_log_, 0);
     }
 
     void AddEdge(int u, int v) {
@@ -22,9 +20,11 @@ class LCA {
         depth_.assign(node_count_, 0);
         ancestors_.assign(node_count_ * max_log_, 0);
         DFS(root, root);
+        built_ = true;
     }
 
     int Query(int u, int v) const {
+        assert(built_);
         if (depth_[u] < depth_[v]) {
             swap(u, v);
         }
@@ -38,9 +38,11 @@ class LCA {
             return u;
         }
         for (int k = max_log_ - 1; k >= 0; --k) {
-            if (ancestors_[u * max_log_ + k] != ancestors_[v * max_log_ + k]) {
-                u = ancestors_[u * max_log_ + k];
-                v = ancestors_[v * max_log_ + k];
+            int au = ancestors_[u * max_log_ + k];
+            int av = ancestors_[v * max_log_ + k];
+            if (au != av) {
+                u = au;
+                v = av;
             }
         }
         return ancestors_[u * max_log_ + 0];
@@ -53,10 +55,11 @@ class LCA {
 
    private:
     void DFS(int u, int parent_u) {
-        ancestors_[u * max_log_ + 0] = parent_u;
+        int base = u * max_log_;
+        ancestors_[base + 0] = parent_u;
         for (int k = 1; k < max_log_; ++k) {
-            int mid = ancestors_[u * max_log_ + (k - 1)];
-            ancestors_[u * max_log_ + k] = ancestors_[mid * max_log_ + (k - 1)];
+            int mid = ancestors_[base + (k - 1)];
+            ancestors_[base + k] = ancestors_[mid * max_log_ + (k - 1)];
         }
         for (int v : graph_[u]) {
             if (v == parent_u) {
@@ -69,6 +72,7 @@ class LCA {
 
     int node_count_;
     int max_log_;
+    bool built_ = false;
     vector<int> ancestors_;
     vector<int> depth_;
     vector<vector<int>> graph_;
